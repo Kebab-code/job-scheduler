@@ -2,6 +2,7 @@ import heapq, subprocess, time, os
 from Job import Job
 
 URGENT, NORMAL, LOW = 0, 1, 2
+ONE_MIN, FIVE_MIN, TEN_MIN = 60, 300, 600 
   
 jobs = []
 
@@ -22,9 +23,26 @@ while jobs:
     print(f"Running {job.name}...")
     job.status = "RUNNING"
     folder = os.path.dirname(job.command[-1]) or None   # the folder the script lives in
-    result = subprocess.run(job.command, cwd=folder) # run
+    try:
+        result = subprocess.run(job.command, cwd=folder, timeout=TEN_MIN) # run
+    except subprocess.TimeoutExpired:
+        job.status = "FAILED"
+        print(f"{job.name} timed out")
+        continue
+        
     print(f"{job.name} finished with code {result.returncode}")
     if (result.returncode != 0):
         job.status = "FAILED"
+        if(job.attempts == 3):
+            continue
+        job.attempts += 1 
+        match job.attempts:
+            case 1:
+                job.delay = ONE_MIN
+            case 2:
+                job.delay = FIVE_MIN
+            case 3:
+                job.delay = TEN_MIN
+        add_job(job)
     else:
         job.status = "DONE"

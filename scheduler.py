@@ -24,3 +24,7 @@ while jobs:
     folder = os.path.dirname(job.command[-1]) or None   # the folder the script lives in
     result = subprocess.run(job.command, cwd=folder) # run
     print(f"{job.name} finished with code {result.returncode}")
+    if (result.returncode != 0):
+        job.status = "FAILED"
+    else:
+        job.status = "DONE"
